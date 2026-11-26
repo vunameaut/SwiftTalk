@@ -1,138 +1,120 @@
-# 🚀 SwiftTalk: Anonymous Real-time Chat Platform
+# ⚡ SwiftTalk v2.0 — Anonymous Real-time Chat & Voice Platform
 
-**SwiftTalk** là một ứng dụng web chat tức thời, tập trung vào sự tối giản, tốc độ và quyền riêng tư. Người dùng có thể kết nối ngay lập tức mà không cần tài khoản, mật khẩu hay bất kỳ thủ tục đăng ký nào.
-
----
-
-## 📋 1. Tổng quan Dự án (Project Overview)
-
-* **Mục tiêu:** Cung cấp môi trường giao tiếp nhanh chóng, xóa bỏ rào cản về định danh.
-* **Cơ chế:**
-    * Tham gia bằng Nickname tự chọn.
-    * Phòng chat được định danh qua URL (UUID).
-    * Dữ liệu tin nhắn lưu trữ tạm thời trong RAM (Redis) và tự hủy sau khi phiên kết thúc.
+**SwiftTalk** là nền tảng trò chuyện và thoại ẩn danh theo thời gian thực (real-time), tối ưu cho tốc độ, quyền riêng tư và triển khai production — không cần tài khoản, không cần đăng ký.
 
 ---
 
-## 🛠️ 2. Công nghệ Sử dụng (Tech Stack)
+## ✨ Tính năng Production v2.0
 
-| Layer | Technology | Reason |
-| :--- | :--- | :--- |
-| **Frontend** | React.js / Next.js | Xử lý giao diện mượt mà, quản lý State tốt. |
-| **Backend** | Node.js (Express) | Xử lý I/O không chặn, tối ưu cho WebSockets. |
-| **Real-time** | Socket.io | Đảm bảo truyền tải tin nhắn với độ trễ thấp nhất. |
-| **Storage** | Redis | Truy xuất cực nhanh cho các phiên chat tạm thời. |
+### 💬 Chat Real-time
+- **Phòng tức thì & tùy chỉnh:** Tạo phòng mã ngẫu nhiên (`st-xxxxxxxx`) hoặc tự đặt mã phòng (3–32 ký tự), hỗ trợ tùy chọn **mật khẩu phòng** (hash `scrypt` + `timingSafeEqual`).
+- **Trải nghiệm nhắn tin hiện đại:**
+  - Trả lời tin nhắn (Reply quote)
+  - Thả cảm xúc realtime (Emoji Reactions) & bảng chọn Emoji nhanh
+  - Chia sẻ ảnh tạm thời (nén tự động phía client qua `<canvas>`, hỗ trợ `Ctrl+V` dán ảnh, kéo chọn file và Lightbox phóng to)
+  - Hiển thị trạng thái đang nhập (`typing indicator`)
+  - Tự động nhận diện link URL an toàn (`rel="noopener noreferrer"`), không HTML double-encoding
+  - Gom nhóm tin nhắn liên tiếp, nút cuộn xuống mới nhất kèm số tin chưa đọc, âm báo tùy chỉnh
+- **Danh sách thành viên trực tuyến:** Hiển thị thành viên online, trạng thái voice và hỗ trợ đổi biệt danh ngay trong phòng.
+
+### 🎧 Voice Chat WebRTC HD
+- **Peer-to-Peer Mesh WebRTC:** Hỗ trợ STUN mặc định và cấu hình **TURN server** qua biến môi trường cho mạng NAT/Firewall khắt khe.
+- **Lọc ồn thông minh (Krisp mode):** Web Audio API (`AnalyserNode` + `GainNode` noise gate + `DynamicsCompressorNode`), bật/tắt trực tiếp không cần ngắt kết nối.
+- **Điều khiển đầy đủ:**
+  - Nút **Mute (`M`)** & **Deafen (`D`)** đồng bộ trạng thái tới tất cả thành viên
+  - Vòng sáng hiển thị người đang nói (Speaking indicator)
+  - Thanh trượt điều chỉnh âm lượng riêng cho từng người (`0%–150%`)
+  - Chuyển đổi thiết bị Micro trực tiếp khi đang thoại
+  - Công cụ **Test Micro** kiểu Discord (nghe lại giọng + chọn thiết bị + đo mức âm lượng)
+
+### 🌍 Song ngữ & Giao diện
+- **Song ngữ Việt / Anh:** Chuyển đổi tức thì, mặc định Tiếng Việt.
+- **Light / Dark Mode:** Tự động theo hệ thống hoặc lưu lựa chọn người dùng (không flash trắng khi tải trang).
+- **Responsive Mobile:** Bố cục `100dvh`, ngăn kéo sidebar trên thiết bị di động.
+
+### 🛡️ Bảo mật & Sẵn sàng Production
+- **Helmet & CSP:** Chính sách Content Security Policy chặt chẽ, chống XSS/clickjacking.
+- **Chống spam & DoS:** Rate limiting cho REST API (`express-rate-limit`) và từng sự kiện Socket.IO (`SocketRateLimiter`), giới hạn kích thước payload, từ chối ảnh SVG độc hại.
+- **Cách ly tín hiệu WebRTC:** Server chỉ chuyển tiếp `voice_offer`, `voice_answer`, `voice_ice_candidate` giữa các peer đang cùng ở trong một phòng thoại.
+- **Lưu trữ linh hoạt:** Tự động sử dụng **Redis (`ioredis`)** khi cấu hình `REDIS_URL`, và tự động fallback về RAM nếu không có hoặc Redis tạm gián đoạn.
+- **Healthcheck & Graceful Shutdown:** Endpoint `GET /health` và xử lý `SIGTERM`/`SIGINT`.
 
 ---
 
-## 📊 3. Phân tích Tính khả thi & Thách thức
+## 🧱 Cấu trúc dự án
 
-### ✅ Tính khả thi
-* **Kỹ thuật:** WebSockets và Redis là những công nghệ đã quá chín muồi cho bài toán Chat.
-* **Vận hành:** Chi phí thấp, dễ dàng triển khai trên các Cloud Provider miễn phí/giá rẻ.
-
-### ⚠️ Khó khăn
-* **Spam/Moderation:** Thiếu cơ chế định danh khiến việc kiểm soát người dùng phá hoại trở nên khó khăn.
-* **Bảo mật:** Nguy cơ tấn công XSS và DDoS vào Socket Server.
-
----
-
-## 💻 4. Cấu trúc Mã nguồn Core
-
-### Backend (`server.js`)
-```javascript
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*" } });
-
-io.on('connection', (socket) => {
-    socket.on('join_room', (roomID) => socket.join(roomID));
-    socket.on('send_message', (data) => {
-        socket.to(data.room).emit('receive_message', data);
-    });
-});
-
-server.listen(3001, () => console.log("Server running on port 3001"));
+```text
+SwiftTalk/
+├── server.js               # Entry point Express + Socket.IO + Helmet + Compression
+├── src/
+│   ├── config.js           # Quản lý biến môi trường & cấu hình STUN/TURN
+│   ├── security.js         # Validation, sanitize, scrypt password, rate limiter
+│   └── store.js            # RoomStore (In-memory RAM + optional Redis persistence)
+├── public/
+│   ├── index.html          # Giao diện Lobby + Room + Modals
+│   ├── style.css           # Light/Dark theme & responsive layout
+│   └── js/
+│       ├── theme-init.js   # Khởi tạo theme sớm tránh FOUC
+│       ├── i18n.js         # Từ điển song ngữ VI / EN
+│       ├── utils.js        # Toast, nén ảnh, parse link an toàn, recent rooms
+│       ├── voice.js        # WebRTC engine + Web Audio noise gate & per-peer volume
+│       ├── mictest.js      # Modal kiểm tra micro
+│       └── app.js          # Bộ điều phối giao diện & Socket.IO client
+├── test/
+│   └── server.test.js      # Integration tests (node:test + socket.io-client)
+├── Dockerfile              # Multi-stage/Alpine non-root container
+├── render.yaml             # Cấu hình triển khai Render
+└── .env.example            # Mẫu biến môi trường
 ```
 
 ---
 
-## 🛡️ 5. Góc nhìn Bảo mật (Cybersecurity)
+## 🚀 Chạy Local & Kiểm thử
 
-Dành cho các nhà phát triển quan tâm đến Pentest:
-1.  **Anti-XSS:** Sử dụng `DOMPurify` trên Frontend để làm sạch toàn bộ input từ người dùng.
-2.  **IDOR Protection:** Không dùng ID phòng tăng dần (1, 2, 3), luôn dùng chuỗi ngẫu nhiên (UUID v4).
-3.  **Rate Limiting:** Cài đặt giới hạn số lượng request/tin nhắn trên mỗi IP để chống Flood.
-
----
-
-## 🚀 Lộ trình Phát triển (Roadmap)
-
-- [x] Hoàn thiện giao diện tối giản (phiên bản CSS thuần cho MVP).
-- [x] Voice chat realtime với WebRTC.
-- [ ] Tích hợp Redis để duy trì tin nhắn khi F5 (hiện đang dùng RAM).
-- [ ] Thêm tính năng chia sẻ file/ảnh tự xóa.
-- [ ] Triển khai mã hóa đầu cuối (E2EE) cho tin nhắn text.
-
----
-
-## ✅ 6. Trạng thái triển khai hiện tại (MVP đã chạy được)
-
-Hiện tại dự án đã được triển khai thành phiên bản MVP với các chức năng chính:
-
-**Chat Features:**
-- Tạo phòng chat qua API `POST /api/rooms` (UUID v4).
-- Join phòng bằng URL `/room/:roomId`.
-- Chat realtime với `Socket.IO` qua event `join_room`, `send_message`, `receive_message`.
-- Lưu lịch sử tin nhắn tạm thời trong RAM theo từng phòng (giới hạn số lượng tin nhắn).
-- Tự động dọn phòng không hoạt động theo TTL.
-
-**Voice Chat Features (NEW):**
-- Voice chat realtime sử dụng WebRTC peer-to-peer.
-- Hỗ trợ nhiều người tham gia voice trong cùng một phòng.
-- Echo cancellation, noise suppression, auto gain control.
-- UI controls: nút bật/tắt mic, hiển thị số lượng peers đang kết nối.
-- Tự động dọn dẹp connections khi người dùng rời phòng.
-
-**Security & Anti-Spam:**
-- Rate limit cho tạo phòng.
-- Cooldown giữa các lần gửi tin nhắn.
-Yêu cầu:
-
-- Node.js 18+
-
-Chạy local:
+Yêu cầu: **Node.js 18+**
 
 ```bash
 npm install
 npm run dev
 ```
 
-Mở trình duyệt tại:
+Mở trình duyệt tại `http://localhost:3001`.
 
-- `http://localhost:3001`
+Chạy bộ kiểm thử tự động:
 
-Kiểm tra nhanh:
+```bash
+npm test
+```
 
-1. Tạo một phòng mới bằng nút `Create Room`.
-2. Copy link phòng và mở thêm 1 tab/trình duyệt khác.
-3. Nhập nickname ở mỗi tab và gửi tin nhắn để xác nhận realtime hoạt động.
-4. **Voice Chat**: Click nút "🎤 Start Voice" để bật microphone và voice chat với người khác trong phòng.
-5. Cho phép quyền truy cập microphone khi trình duyệt yêu cầu.
+---
 
-## 🧱 8. Cấu trúc dự án sau khi triển khai
+## ⚙️ Biến môi trường
 
-```text
-SwiftTalk/
-    .gitignore
-    package.json
-  server.js              # Backend với Socket.IO + WebRTC signaling
-  public/
-    index.html           # UI với chat + voice controls
-    style.css            # Styling cho chat và voice UI
-    app.js               # Chat logic và voice integration
-    voice.js             # WebRTC voice chat engine
+Xem chi tiết tại [.env.example](./.env.example):
+
+| Biến | Mặc định | Mô tả |
+| :--- | :--- | :--- |
+| `PORT` | `3001` | Cổng HTTP server |
+| `NODE_ENV` | `development` | `production` hoặc `development` |
+| `CORS_ORIGIN` | `*` | Origin được phép (ngăn cách bằng dấu phẩy) |
+| `TRUST_PROXY` | `1` | Bật trust proxy khi chạy sau Nginx/Render/Cloudflare |
+| `ROOM_TTL_MS` | `7200000` | Thời gian tự xóa phòng không hoạt động (2 giờ) |
+| `MAX_ROOMS` | `500` | Giới hạn số phòng tối đa trên server |
+| `MAX_USERS_PER_ROOM` | `50` | Số người tối đa trong mỗi phòng |
+| `REDIS_URL` | *(trống)* | URL Redis (nếu để trống sẽ lưu tạm trong RAM) |
+| `TURN_URLS` | *(trống)* | Danh sách TURN server URL cho WebRTC (ngăn cách dấu phẩy) |
+| `TURN_USERNAME` | *(trống)* | Username TURN server |
+| `TURN_CREDENTIAL` | *(trống)* | Credential TURN server |
+
+---
+
+## 🐳 Triển khai Production
+
+### Docker
+```bash
+docker build -t swifttalk .
+docker run -d -p 3001:3001 --env-file .env --name swifttalk swifttalk
+```
+
+### Render
+Repository đã cấu hình sẵn `render.yaml` với `npm ci --omit=dev`, `healthCheckPath: /health` và `TRUST_PROXY=1`. Chỉ cần kết nối repo trên Render và (tùy chọn) thêm `REDIS_URL` hoặc `TURN_URLS` trong Environment Variables.

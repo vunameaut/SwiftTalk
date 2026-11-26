@@ -1,88 +1,443 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
-  <script src="https://aio-analytics-server.wasmer.app/tracker.js" data-project="swift_talk" async></script>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SwiftTalk</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="SwiftTalk — Anonymous real-time chat and HD WebRTC voice rooms with zero sign-up."
+    />
+    <title>SwiftTalk — Anonymous Chat &amp; Voice</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 22h28a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H30l-9 7v-7h-3a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4z' fill='white'/%3E%3C/svg%3E"
+    />
+    <script src="/js/theme-init.js"></script>
+    <script
+      src="https://aio-analytics-server.wasmer.app/tracker.js"
+      data-project="swift_talk"
+      async
+    ></script>
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <main class="app-shell">
-      <header class="app-header">
-  <script src="https://aio-analytics-server.wasmer.app/tracker.js" data-project="swift_talk" async></script>
-        <div>
-          <h1>SwiftTalk</h1>
-          <p>Anonymous realtime chat with temporary rooms.</p>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- ==================== LOBBY VIEW ==================== -->
+    <div id="lobbyView" class="lobby-view">
+      <header class="lobby-topbar">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">⚡</span>
+          <div>
+            <span class="brand-name">SwiftTalk</span>
+            <span class="brand-badge">v2.0</span>
+          </div>
         </div>
-        <div class="room-actions">
-          <button id="themeToggle" class="btn btn-theme" title="Toggle dark/light mode">🌙</button>
-          <button id="createRoomBtn" class="btn">Create Room</button>
-          <button id="copyLinkBtn" class="btn btn-muted">Copy Link</button>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            data-action="toggle-lang"
+            data-i18n-title="switchLang"
+          >
+            VI
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            data-action="toggle-theme"
+            aria-label="Toggle theme"
+          >
+            🌙
+          </button>
         </div>
       </header>
 
-      <section class="room-bar">
-        <label for="roomInput">Room ID</label>
-        <input id="roomInput" type="text" placeholder="Nhập mã phòng (3-32 ký tự, chữ/số/_/-)" />
-        <button id="joinRoomBtn" class="btn">Join</button>
-        <span id="roomBadge" class="room-badge">Not connected</span>
-      </section>
+      <main class="lobby-main">
+        <section class="lobby-hero">
+          <p class="hero-tagline" data-i18n="appTagline"></p>
+          <h1 data-i18n="heroTitle"></h1>
+          <p class="hero-subtitle" data-i18n="heroSubtitle"></p>
 
-      <section class="voice-bar">
-        <button id="voiceToggleBtn" class="btn btn-voice" disabled>🎤 Start Voice</button>
-        <button id="testMicBtn" class="btn btn-test">🎙️ Test Mic</button>
-        <div class="noise-suppression-control">
-          <label class="toggle-label">
-            <input type="checkbox" id="noiseSuppressionToggle" checked />
-            <span class="toggle-switch"></span>
-            <span class="toggle-text">🔇 Lọc âm (Krisp)</span>
-          </label>
-        </div>
-        <span id="voiceStatus" class="voice-status">Voice inactive</span>
-        <span id="activePeers" class="active-peers">0 peers connected</span>
-      </section>
+          <div class="nickname-hero-box">
+            <label for="lobbyNicknameInput" data-i18n="yourNickname"></label>
+            <input
+              id="lobbyNicknameInput"
+              type="text"
+              maxlength="30"
+              autocomplete="nickname"
+              data-i18n-placeholder="nicknamePlaceholder"
+            />
+          </div>
+        </section>
 
-      <section id="micTestPanel" class="mic-test-panel hidden">
-        <div class="test-header">
-          <h3>🎙️ Microphone Test</h3>
-          <button id="closeMicTest" class="btn-close">✕</button>
+        <section class="lobby-cards">
+          <form id="createRoomForm" class="card action-card">
+            <div class="card-icon">✨</div>
+            <h2 data-i18n="createRoomTitle"></h2>
+
+            <div class="field">
+              <label for="customRoomInput" data-i18n="customRoomLabel"></label>
+              <input
+                id="customRoomInput"
+                type="text"
+                maxlength="32"
+                autocomplete="off"
+                data-i18n-placeholder="customRoomPlaceholder"
+              />
+            </div>
+
+            <div class="field">
+              <label for="createPasswordInput" data-i18n="roomPasswordLabel"></label>
+              <input
+                id="createPasswordInput"
+                type="password"
+                maxlength="64"
+                autocomplete="new-password"
+                data-i18n-placeholder="roomPasswordPlaceholder"
+              />
+            </div>
+
+            <button id="createRoomBtn" type="submit" class="btn btn-primary btn-full">
+              <span data-i18n="createRoomBtn"></span>
+            </button>
+          </form>
+
+          <form id="joinRoomForm" class="card action-card">
+            <div class="card-icon">🚪</div>
+            <h2 data-i18n="joinRoomTitle"></h2>
+
+            <div class="field">
+              <label for="joinRoomInput" data-i18n="joinRoomLabel"></label>
+              <input
+                id="joinRoomInput"
+                type="text"
+                autocomplete="off"
+                data-i18n-placeholder="joinRoomPlaceholder"
+              />
+            </div>
+
+            <button id="joinRoomBtn" type="submit" class="btn btn-secondary btn-full">
+              <span data-i18n="joinRoomBtn"></span>
+            </button>
+
+            <div id="recentRoomsSection" class="recent-rooms hidden">
+              <span class="recent-label" data-i18n="recentRooms"></span>
+              <div id="recentRoomsList" class="recent-chips"></div>
+            </div>
+          </form>
+        </section>
+
+        <section class="lobby-features">
+          <div class="feature-item">
+            <span>🛡️</span>
+            <div>
+              <strong data-i18n="featureAnonTitle"></strong>
+              <p data-i18n="featureAnonDesc"></p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <span>🎙️</span>
+            <div>
+              <strong data-i18n="featureVoiceTitle"></strong>
+              <p data-i18n="featureVoiceDesc"></p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <span>🖼️</span>
+            <div>
+              <strong data-i18n="featureMediaTitle"></strong>
+              <p data-i18n="featureMediaDesc"></p>
+            </div>
+          </div>
+        </section>
+
+        <div class="lobby-footer-actions">
+          <button id="lobbyTestMicBtn" type="button" class="btn btn-ghost">
+            🎙️ <span data-i18n="quickTestMic"></span>
+          </button>
         </div>
-        <p class="test-instruction">Nói vào micro. Bạn sẽ thấy thanh âm lượng và nghe lại giọng của mình.</p>
-        <div class="audio-meter">
-          <div id="audioLevel" class="audio-level"></div>
+      </main>
+    </div>
+
+    <!-- ==================== ROOM VIEW ==================== -->
+    <div id="roomView" class="room-view hidden">
+      <header class="room-header">
+        <div class="room-header-left">
+          <span class="brand-logo-sm" aria-hidden="true">⚡</span>
+          <button
+            id="roomCodeCopyBtn"
+            type="button"
+            class="room-pill"
+            title="Copy Room ID"
+          >
+            <span id="roomLockIcon" class="hidden" aria-hidden="true">🔒</span>
+            <span id="roomCodeLabel">room</span>
+            <span class="pill-copy">📋</span>
+          </button>
+          <span id="headerOnlineCount" class="online-pill">0 online</span>
         </div>
-        <p id="micStatus" class="mic-status">Initializing...</p>
-        <div class="test-controls">
-          <label class="playback-toggle">
+
+        <div class="room-header-right">
+          <button id="copyLinkBtn" type="button" class="btn btn-sm btn-ghost">
+            🔗 <span class="hide-sm" data-i18n="copyLink"></span>
+          </button>
+          <button
+            id="soundToggleBtn"
+            type="button"
+            class="icon-btn"
+            data-i18n-title="soundOnTitle"
+          >
+            🔔
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            data-action="toggle-lang"
+            data-i18n-title="switchLang"
+          >
+            VI
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            data-action="toggle-theme"
+            aria-label="Toggle theme"
+          >
+            🌙
+          </button>
+          <button
+            id="sidebarToggleBtn"
+            type="button"
+            class="icon-btn show-mobile"
+            data-i18n-title="sidebarToggleTitle"
+          >
+            👥
+          </button>
+          <button id="leaveRoomBtn" type="button" class="btn btn-sm btn-danger-soft">
+            <span data-i18n="leaveRoom"></span>
+          </button>
+        </div>
+      </header>
+
+      <div id="connectionBanner" class="connection-banner hidden" role="alert">
+        <span id="connectionBannerText"></span>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Chat Column -->
+        <section class="chat-column">
+          <div id="chatArea" class="chat-area" aria-live="polite">
+            <div id="emptyChatState" class="empty-chat-state">
+              <div class="empty-icon">💬</div>
+              <h3 data-i18n="emptyChatTitle"></h3>
+              <p data-i18n="emptyChatDesc"></p>
+            </div>
+            <ul id="messagesList" class="messages-list"></ul>
+          </div>
+
+          <button id="scrollToBottomBtn" type="button" class="scroll-bottom-btn hidden">
+            ↓ <span data-i18n="scrollBottom"></span>
+            <span id="unreadBadge" class="unread-badge hidden">0</span>
+          </button>
+
+          <div id="typingIndicator" class="typing-indicator" aria-live="polite"></div>
+
+          <div class="composer-wrap">
+            <div id="replyPreviewBar" class="preview-bar hidden">
+              <div class="preview-bar-content">
+                <strong id="replyPreviewTitle"></strong>
+                <span id="replyPreviewBody"></span>
+              </div>
+              <button id="cancelReplyBtn" type="button" class="btn-icon-xs">✕</button>
+            </div>
+
+            <div id="imagePreviewBar" class="image-preview-bar hidden">
+              <img id="imagePreviewThumb" src="" alt="Attachment preview" />
+              <button id="cancelImageBtn" type="button" class="btn-icon-xs">✕</button>
+            </div>
+
+            <div id="emojiPickerPopover" class="emoji-popover hidden" role="dialog"></div>
+
+            <form id="messageForm" class="composer-form">
+              <input
+                id="imageFileInput"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="hidden"
+              />
+              <button
+                id="attachImageBtn"
+                type="button"
+                class="composer-icon-btn"
+                data-i18n-title="attachImageTitle"
+              >
+                🖼️
+              </button>
+              <button
+                id="emojiToggleBtn"
+                type="button"
+                class="composer-icon-btn"
+                data-i18n-title="emojiBtnTitle"
+              >
+                😊
+              </button>
+              <div class="textarea-wrap">
+                <textarea
+                  id="messageInput"
+                  rows="1"
+                  maxlength="1000"
+                  data-i18n-placeholder="messagePlaceholder"
+                ></textarea>
+                <span id="charCounter" class="char-counter hidden">0/1000</span>
+              </div>
+              <button id="sendMsgBtn" type="submit" class="btn btn-primary composer-send-btn">
+                <span data-i18n="sendBtn"></span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Sidebar -->
+        <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+        <aside id="roomSidebar" class="room-sidebar">
+          <div class="sidebar-section voice-card">
+            <div class="sidebar-section-head">
+              <h3>🎧 <span data-i18n="voiceTitle"></span></h3>
+              <span id="voiceStatusBadge" class="voice-status-badge" data-i18n="voiceInactive"></span>
+            </div>
+
+            <button id="voiceJoinBtn" type="button" class="btn btn-voice btn-full">
+              🎤 <span data-i18n="startVoice"></span>
+            </button>
+
+            <div id="voiceControlsRow" class="voice-controls-row hidden">
+              <button id="voiceMuteBtn" type="button" class="btn btn-sm btn-control">
+                🎙️ <span id="voiceMuteLabel"></span>
+              </button>
+              <button id="voiceDeafenBtn" type="button" class="btn btn-sm btn-control">
+                🔊 <span id="voiceDeafenLabel"></span>
+              </button>
+            </div>
+
+            <div class="voice-settings">
+              <label class="switch-row">
+                <input type="checkbox" id="noiseSuppressionToggle" checked />
+                <span class="switch-ui"></span>
+                <span class="switch-text" data-i18n="krispFilter"></span>
+              </label>
+
+              <div class="mic-select-wrap">
+                <label for="voiceMicSelect" data-i18n="micDeviceLabel"></label>
+                <div class="mic-select-row">
+                  <select id="voiceMicSelect"></select>
+                  <button
+                    id="roomTestMicBtn"
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    data-i18n-title="testMicBtn"
+                  >
+                    🎛️
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="voicePeersContainer" class="voice-peers-wrap">
+              <p id="voicePeersEmpty" class="muted-empty" data-i18n="voicePeersEmpty"></p>
+              <ul id="voicePeersList" class="voice-peers-list"></ul>
+            </div>
+          </div>
+
+          <div class="sidebar-section participants-card">
+            <div class="sidebar-section-head">
+              <h3 id="participantsTitleCount">👥 Online (0)</h3>
+            </div>
+            <ul id="participantsList" class="participants-list"></ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ==================== PASSWORD MODAL ==================== -->
+    <div id="passwordModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>🔒 <span data-i18n="passwordModalTitle"></span></h3>
+        </div>
+        <p id="passwordModalDesc" class="modal-desc"></p>
+        <form id="passwordModalForm" class="modal-form">
+          <input
+            id="passwordModalInput"
+            type="password"
+            maxlength="64"
+            autocomplete="current-password"
+            data-i18n-placeholder="passwordInputPlaceholder"
+            required
+          />
+          <p id="passwordModalError" class="form-error hidden"></p>
+          <div class="modal-actions">
+            <button
+              id="cancelPasswordModal"
+              type="button"
+              class="btn btn-ghost"
+              data-i18n="cancel"
+            ></button>
+            <button type="submit" class="btn btn-primary" data-i18n="confirmJoin"></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MIC TEST MODAL ==================== -->
+    <div id="micTestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>🎙️ <span data-i18n="micTestTitle"></span></h3>
+          <button id="closeMicTest" type="button" class="btn-icon-xs">✕</button>
+        </div>
+        <p class="modal-desc" data-i18n="micTestDesc"></p>
+
+        <div class="field">
+          <label for="micTestDeviceSelect" data-i18n="micDeviceLabel"></label>
+          <select id="micTestDeviceSelect"></select>
+        </div>
+
+        <div class="meter-row">
+          <div class="audio-meter">
+            <div id="audioLevel" class="audio-level"></div>
+          </div>
+          <span id="micPercent" class="mic-percent">0%</span>
+        </div>
+
+        <p id="micStatus" class="mic-status"></p>
+
+        <div class="modal-actions spread">
+          <label class="switch-row">
             <input type="checkbox" id="playbackToggle" checked />
-            <span>🔊 Nghe lại giọng (Discord style)</span>
+            <span class="switch-ui"></span>
+            <span class="switch-text" data-i18n="micTestPlayback"></span>
           </label>
-          <button id="stopMicTest" class="btn btn-muted">Dừng Test</button>
+          <button
+            id="stopMicTest"
+            type="button"
+            class="btn btn-ghost"
+            data-i18n="closeBtn"
+          ></button>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <section id="nicknamePanel" class="nickname-panel">
-        <label for="nicknameInput">Nickname</label>
-        <input id="nicknameInput" type="text" maxlength="30" placeholder="Type your nickname" />
-      </section>
-
-      <section id="chatArea" class="chat-area" aria-live="polite">
-        <ul id="messages"></ul>
-      </section>
-
-      <form id="messageForm" class="message-form">
-        <input id="messageInput" type="text" maxlength="500" placeholder="Type a message..." autocomplete="off" />
-        <button type="submit" class="btn">Send</button>
-      </form>
-
-      <p id="statusText" class="status-text">Disconnected</p>
-    </main>
+    <!-- ==================== IMAGE LIGHTBOX MODAL ==================== -->
+    <div id="imageLightboxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="lightbox-wrap">
+        <button id="closeLightboxBtn" type="button" class="lightbox-close">✕</button>
+        <img id="lightboxImg" src="" alt="Full preview" />
+      </div>
+    </div>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/voice.js"></script>
-    <script src="/mictest.js"></script>
-    <script src="/app.js"></script>
+    <script type="module" src="/js/app.js"></script>
   </body>
 </html>
-

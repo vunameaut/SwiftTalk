@@ -1,11 +1,12 @@
 {
   "name": "swifttalk",
-  "version": "1.0.0",
-  "description": "Anonymous real-time chat platform",
+  "version": "2.0.0",
+  "description": "SwiftTalk — Production anonymous real-time chat & WebRTC voice platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -18,9 +19,15 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "compression": "^1.8.2",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.1.0",
     "socket.io": "^4.8.1",
     "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }
