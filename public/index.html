@@ -165,7 +165,7 @@
     <div id="roomView" class="room-view hidden">
       <header class="room-header">
         <div class="room-header-left">
-          <span class="brand-logo-sm" aria-hidden="true">⚡</span>
+          <span class="brand-logo-sm hide-xs" aria-hidden="true">⚡</span>
           <button
             id="roomCodeCopyBtn"
             type="button"
@@ -176,7 +176,11 @@
             <span id="roomCodeLabel">room</span>
             <span class="pill-copy">📋</span>
           </button>
-          <span id="headerOnlineCount" class="online-pill">0 online</span>
+          <span id="headerOnlineCount" class="online-pill">
+            <span class="online-dot" aria-hidden="true"></span>
+            <span id="headerOnlineNum">0</span>
+            <span id="headerOnlineText" class="hide-mobile" data-i18n="onlineLabel"></span>
+          </span>
         </div>
 
         <div class="room-header-right">
@@ -186,14 +190,15 @@
           <button
             id="soundToggleBtn"
             type="button"
-            class="icon-btn"
+            class="icon-btn hide-mobile"
+            data-action="toggle-sound"
             data-i18n-title="soundOnTitle"
           >
             🔔
           </button>
           <button
             type="button"
-            class="icon-btn"
+            class="icon-btn hide-mobile"
             data-action="toggle-lang"
             data-i18n-title="switchLang"
           >
@@ -201,7 +206,7 @@
           </button>
           <button
             type="button"
-            class="icon-btn"
+            class="icon-btn hide-mobile"
             data-action="toggle-theme"
             aria-label="Toggle theme"
           >
@@ -210,13 +215,15 @@
           <button
             id="sidebarToggleBtn"
             type="button"
-            class="icon-btn show-mobile"
+            class="icon-btn show-mobile sidebar-trigger-btn"
             data-i18n-title="sidebarToggleTitle"
+            data-i18n-aria="sidebarToggleTitle"
           >
-            👥
+            🎧
           </button>
-          <button id="leaveRoomBtn" type="button" class="btn btn-sm btn-danger-soft">
-            <span data-i18n="leaveRoom"></span>
+          <button id="leaveRoomBtn" type="button" class="btn btn-sm btn-danger-soft" data-i18n-title="leaveRoom">
+            <span aria-hidden="true">🚪</span>
+            <span class="hide-xs" data-i18n="leaveRoom"></span>
           </button>
         </div>
       </header>
@@ -289,6 +296,7 @@
                   rows="1"
                   maxlength="1000"
                   data-i18n-placeholder="messagePlaceholder"
+                  data-i18n-title="messageInputHint"
                 ></textarea>
                 <span id="charCounter" class="char-counter hidden">0/1000</span>
               </div>
@@ -302,6 +310,44 @@
         <!-- Sidebar -->
         <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
         <aside id="roomSidebar" class="room-sidebar">
+          <div class="sidebar-mobile-header show-mobile">
+            <h3 data-i18n="drawerTitle"></h3>
+            <div class="sidebar-mobile-actions">
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="toggle-sound"
+                data-i18n-title="soundOnTitle"
+              >
+                🔔
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="toggle-lang"
+                data-i18n-title="switchLang"
+              >
+                VI
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="toggle-theme"
+                aria-label="Toggle theme"
+              >
+                🌙
+              </button>
+              <button
+                id="closeSidebarBtn"
+                type="button"
+                class="icon-btn"
+                data-i18n-aria="closeBtn"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
           <div class="sidebar-section voice-card">
             <div class="sidebar-section-head">
               <h3>🎧 <span data-i18n="voiceTitle"></span></h3>

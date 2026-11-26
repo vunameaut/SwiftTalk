@@ -68,9 +68,10 @@ const roomCodeCopyBtn = document.getElementById("roomCodeCopyBtn");
 const roomCodeLabel = document.getElementById("roomCodeLabel");
 const roomLockIcon = document.getElementById("roomLockIcon");
 const headerOnlineCount = document.getElementById("headerOnlineCount");
+const headerOnlineNum = document.getElementById("headerOnlineNum");
 const copyLinkBtn = document.getElementById("copyLinkBtn");
-const soundToggleBtn = document.getElementById("soundToggleBtn");
 const sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
+const closeSidebarBtn = document.getElementById("closeSidebarBtn");
 const leaveRoomBtn = document.getElementById("leaveRoomBtn");
 
 const connectionBanner = document.getElementById("connectionBanner");
@@ -136,7 +137,16 @@ const voiceChat = new VoiceChat(socket, {
 });
 
 const micTester = new MicTester({
-  isVoiceActive: () => voiceChat.isActive
+  isVoiceActive: () => voiceChat.isActive,
+  isVoiceMuted: () => voiceChat.isMuted,
+  getVoiceStream: () => voiceChat.getLocalStream(),
+  getVoiceDeviceId: () => voiceChat.getSelectedDeviceId(),
+  onVoiceDeviceChange: async (deviceId) => {
+    await voiceChat.setInputDevice(deviceId);
+    if (voiceMicSelect) {
+      voiceMicSelect.value = deviceId;
+    }
+  }
 });
 
 // ==================== THEME & LANGUAGE ====================
@@ -170,8 +180,10 @@ function syncLangButtons() {
 }
 
 function syncSoundButton() {
-  soundToggleBtn.textContent = state.soundEnabled ? "🔔" : "🔕";
-  soundToggleBtn.title = state.soundEnabled ? t("soundOnTitle") : t("soundOffTitle");
+  document.querySelectorAll('[data-action="toggle-sound"]').forEach((btn) => {
+    btn.textContent = state.soundEnabled ? "🔔" : "🔕";
+    btn.title = state.soundEnabled ? t("soundOnTitle") : t("soundOffTitle");
+  });
 }
 
 document.querySelectorAll('[data-action="toggle-theme"]').forEach((btn) => {
@@ -197,14 +209,16 @@ document.querySelectorAll('[data-action="toggle-lang"]').forEach((btn) => {
   });
 });
 
-soundToggleBtn.addEventListener("click", () => {
-  state.soundEnabled = !state.soundEnabled;
-  try {
-    localStorage.setItem("swifttalk_sound", state.soundEnabled ? "on" : "off");
-  } catch {
-    // ignore
-  }
-  syncSoundButton();
+document.querySelectorAll('[data-action="toggle-sound"]').forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.soundEnabled = !state.soundEnabled;
+    try {
+      localStorage.setItem("swifttalk_sound", state.soundEnabled ? "on" : "off");
+    } catch {
+      // ignore
+    }
+    syncSoundButton();
+  });
 });
 
 // ==================== NICKNAME PERSISTENCE ====================
@@ -478,6 +492,7 @@ sidebarToggleBtn.addEventListener("click", () => {
     openSidebar();
   }
 });
+closeSidebarBtn?.addEventListener("click", closeSidebar);
 sidebarBackdrop.addEventListener("click", closeSidebar);
 
 // ==================== CHAT RENDERING ====================
@@ -912,6 +927,8 @@ imageLightboxModal.addEventListener("click", (e) => {
 
 // ==================== SIDEBAR (VOICE + PARTICIPANTS) ====================
 function renderVoiceControls(vState) {
+  sidebarToggleBtn?.classList.toggle("voice-live", vState.isActive);
+
   if (vState.isActive) {
     voiceJoinBtn.classList.add("active");
     voiceJoinBtn.textContent = `📞 ${t("stopVoice")}`;
@@ -1097,7 +1114,12 @@ voiceMicSelect.addEventListener("change", (e) => {
 
 function renderParticipants() {
   const count = state.participants.length;
-  headerOnlineCount.textContent = t("onlineCount", { count });
+  if (headerOnlineNum) {
+    headerOnlineNum.textContent = String(count);
+  }
+  if (headerOnlineCount) {
+    headerOnlineCount.title = t("onlineCount", { count });
+  }
   participantsTitleCount.textContent = `👥 ${t("participantsTitle", { count })}`;
   participantsList.textContent = "";
 

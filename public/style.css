@@ -60,6 +60,8 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--ink);
   background: var(--bg-accent);
@@ -549,6 +551,8 @@ select:focus {
 /* ==================== ROOM VIEW ==================== */
 .room-view {
   height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -609,12 +613,51 @@ select:focus {
 }
 
 .online-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 0.82rem;
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--green-soft);
   color: var(--green);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+.sidebar-trigger-btn.voice-live {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.sidebar-mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sidebar-mobile-header h3 {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.sidebar-mobile-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .connection-banner {
@@ -1474,17 +1517,59 @@ select:focus {
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  background: rgba(15, 23, 42, 0.5);
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
 }
 
 @media (max-width: 880px) {
-  .lobby-cards {
+  .lobby-topbar {
+    width: calc(100% - 24px);
+    margin-top: 12px;
+  }
+
+  .lobby-main {
+    width: calc(100% - 24px);
+    margin: 18px auto 32px;
+    gap: 18px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .lobby-cards,
+  .lobby-features {
     grid-template-columns: 1fr;
   }
 
-  .lobby-features {
-    grid-template-columns: 1fr;
+  .btn {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    min-width: 40px;
+    height: 40px;
+  }
+
+  .recent-chip {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  textarea,
+  select,
+  .mic-select-row select,
+  .inline-nick-edit input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .mic-select-row .btn-sm {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .workspace-grid {
@@ -1495,17 +1580,61 @@ select:focus {
     display: inline-flex;
   }
 
+  .sidebar-mobile-header.show-mobile {
+    display: flex;
+  }
+
+  .hide-mobile,
   .hide-sm {
-    display: none;
+    display: none !important;
+  }
+
+  .room-header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .room-header-left {
+    min-width: 0;
+    flex: 1;
+    gap: 6px;
+  }
+
+  .room-header-right {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .room-pill {
+    min-width: 0;
+    max-width: 155px;
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  #roomCodeLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .room-header .btn-sm {
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0 10px;
   }
 
   .room-sidebar {
     position: fixed;
-    top: 57px;
+    top: 0;
     right: 0;
     bottom: 0;
-    width: min(320px, 86vw);
-    z-index: 50;
+    height: 100dvh;
+    width: min(340px, 92vw);
+    z-index: 60;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
     transform: translateX(100%);
     transition: transform 0.22s ease;
     box-shadow: var(--shadow-md);
@@ -1515,11 +1644,92 @@ select:focus {
     transform: translateX(0);
   }
 
+  .chat-area {
+    padding: 12px 10px;
+  }
+
   .msg-row {
-    max-width: 90%;
+    max-width: 92%;
+    gap: 8px;
+  }
+
+  .msg-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 0.72rem;
+  }
+
+  .msg-bubble-container {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .msg-row.own .msg-bubble-container {
+    flex-direction: column;
+    align-items: flex-end;
   }
 
   .msg-actions {
-    opacity: 1;
+    opacity: 0.92;
+    padding: 2px 6px;
+  }
+
+  .msg-action-btn {
+    min-width: 30px;
+    min-height: 28px;
+  }
+
+  .composer-wrap {
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .composer-form {
+    gap: 6px;
+  }
+
+  .composer-icon-btn {
+    width: 42px;
+    height: 44px;
+  }
+
+  .textarea-wrap textarea {
+    min-height: 44px;
+    padding: 10px 44px 10px 12px;
+  }
+
+  .composer-send-btn {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .emoji-popover {
+    left: 10px;
+    right: 10px;
+    bottom: 72px;
+    grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  }
+
+  .scroll-bottom-btn {
+    right: 12px;
+    bottom: 84px;
+    min-height: 38px;
+  }
+
+  .modal-card {
+    padding: 16px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .hide-xs {
+    display: none !important;
+  }
+
+  .room-pill {
+    max-width: 140px;
   }
 }

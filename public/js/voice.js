@@ -42,6 +42,14 @@ export class VoiceChat {
     });
   }
 
+  getLocalStream() {
+    return this.localStream;
+  }
+
+  getSelectedDeviceId() {
+    return this.selectedDeviceId;
+  }
+
   setIceServers(servers) {
     if (Array.isArray(servers) && servers.length > 0) {
       this.iceServers = servers;
@@ -129,15 +137,30 @@ export class VoiceChat {
   }
 
   async _captureMicrophone() {
-    const audioConstraints = {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("getUserMedia is not supported in this browser context");
+    }
+
+    const baseConstraints = {
       echoCancellation: true,
       noiseSuppression: this.noiseSuppressionEnabled,
       autoGainControl: true
     };
+
     if (this.selectedDeviceId) {
-      audioConstraints.deviceId = { exact: this.selectedDeviceId };
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: { ...baseConstraints, deviceId: { ideal: this.selectedDeviceId } }
+        });
+      } catch (err) {
+        if (err?.name !== "OverconstrainedError" && err?.name !== "NotFoundError") {
+          throw err;
+        }
+        this.selectedDeviceId = "";
+      }
     }
-    return navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+
+    return navigator.mediaDevices.getUserMedia({ audio: baseConstraints });
   }
 
   async _replaceOutgoingTrack(newTrack) {
@@ -158,7 +181,9 @@ export class VoiceChat {
       return;
     }
 
-    this.audioContext = new AudioCtx();
+    if (!this.audioContext) {
+      this.audioContext = new AudioCtx();
+    }
     if (this.audioContext.state === "suspended") {
       this.audioContext.resume().catch(() => {});
     }
@@ -244,6 +269,15 @@ export class VoiceChat {
 
   async start(roomId) {
     if (this.isActive) return;
+
+    // Create & unlock AudioContext synchronously inside user gesture for mobile browsers
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx && !this.audioContext) {
+      this.audioContext = new AudioCtx();
+      if (this.audioContext.state === "suspended") {
+        this.audioContext.resume().catch(() => {});
+      }
+    }
 
     try {
       this.localStream = await this._captureMicrophone();
