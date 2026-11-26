@@ -25,7 +25,7 @@
   - Vòng sáng hiển thị người đang nói (Speaking indicator)
   - Thanh trượt điều chỉnh âm lượng riêng cho từng người (`0%–150%`)
   - Chuyển đổi thiết bị Micro trực tiếp khi đang thoại
-  - Công cụ **Test Micro** kiểu Discord (nghe lại giọng + chọn thiết bị + đo mức âm lượng)
+  - Công cụ **Test Micro** (nghe lại giọng + chọn thiết bị + đo mức âm lượng)
 
 ### 🌍 Song ngữ & Giao diện
 - **Song ngữ Việt / Anh:** Chuyển đổi tức thì, mặc định Tiếng Việt.

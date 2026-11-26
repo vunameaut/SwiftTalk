@@ -16,14 +16,14 @@ export class MicTester {
 
     this.stream = null;
     this.ownsStream = true;
+    this.disabledVoiceAec = false;
     this.audioContext = null;
     this.analyser = null;
     this.microphone = null;
-    this.gainNode = null;
+    this.playbackAudio = null;
     this.animationId = null;
     this.isActive = false;
     this.selectedDeviceId = "";
-    this.isConnectedToDest = false;
 
     this.modal = document.getElementById("micTestModal");
     this.closeBtn = document.getElementById("closeMicTest");
@@ -110,29 +110,57 @@ export class MicTester {
     return this.audioContext;
   }
 
+  _createPlaybackAudio(stream) {
+    const audio = document.createElement("audio");
+    audio.playsInline = true;
+    audio.autoplay = true;
+    audio.volume = 0.85;
+    audio.muted = true;
+    audio.style.display = "none";
+    audio.srcObject = stream;
+    document.body.appendChild(audio);
+    return audio;
+  }
+
+  _applySharedTrackAec(enableAec) {
+    if (this.ownsStream || !this.stream) return;
+    const track = this.stream.getAudioTracks()[0];
+    if (track && typeof track.applyConstraints === "function") {
+      track.applyConstraints({ echoCancellation: enableAec }).catch(() => {});
+    }
+  }
+
   _setPlayback(enabled) {
-    if (!this.isActive || !this.gainNode || !this.audioContext) {
+    if (!this.isActive || !this.playbackAudio) {
       return;
     }
 
-    if (enabled && !this.isConnectedToDest) {
-      if (this.audioContext.state === "suspended") {
-        this.audioContext.resume().catch(() => {});
+    const wantPlayback = Boolean(enabled);
+    this.playbackAudio.muted = !wantPlayback;
+
+    if (!this.ownsStream) {
+      this.disabledVoiceAec = wantPlayback;
+      this._applySharedTrackAec(!wantPlayback);
+    }
+
+    if (wantPlayback) {
+      const playPromise = this.playbackAudio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          if (this.isActive && this.playbackToggle?.checked) {
+            this.micStatus.textContent = t("micTestPlaybackTapHint");
+          }
+        });
       }
-      this.gainNode.connect(this.audioContext.destination);
-      this.isConnectedToDest = true;
-      this.micStatus.textContent = !this.ownsStream
-        ? this.isVoiceMuted()
-          ? t("micTestMutedInVoice")
-          : t("micTestInVoice")
-        : t("micTestListening");
-    } else if (!enabled && this.isConnectedToDest) {
-      try {
-        this.gainNode.disconnect(this.audioContext.destination);
-      } catch {
-        // ignore if already disconnected
+
+      if (!this.ownsStream && this.isVoiceMuted()) {
+        this.micStatus.textContent = t("micTestMutedInVoice");
+      } else {
+        this.micStatus.textContent = !this.ownsStream
+          ? t("micTestInVoice")
+          : t("micTestListening");
       }
-      this.isConnectedToDest = false;
+    } else {
       this.micStatus.textContent = !this.ownsStream && this.isVoiceMuted()
         ? t("micTestMutedInVoice")
         : t("micTestVisualOnly");
@@ -154,6 +182,10 @@ export class MicTester {
     // Unlock AudioContext synchronously during user tap/click (critical for iOS/Android)
     this._ensureAudioContextUnlocked();
 
+    if (this.isVoiceActive() && !this.selectedDeviceId) {
+      this.selectedDeviceId = this.getVoiceDeviceId() || "";
+    }
+
     this.modal?.classList.remove("hidden");
     this.micStatus.textContent = t("micTestInit");
     if (this.audioLevel) this.audioLevel.style.width = "0%";
@@ -168,8 +200,9 @@ export class MicTester {
       throw new Error("UNSUPPORTED");
     }
 
+    // Disable echoCancellation & noiseSuppression so browser AEC never silences loopback
     const baseConstraints = {
-      echoCancellation: true,
+      echoCancellation: false,
       noiseSuppression: false,
       autoGainControl: true
     };
@@ -192,15 +225,20 @@ export class MicTester {
 
   async _startCapture() {
     try {
-      const voiceStream = this.isVoiceActive() ? this.getVoiceStream() : null;
+      this.disabledVoiceAec = false;
 
-      if (voiceStream && voiceStream.getAudioTracks().some((tr) => tr.readyState === "live")) {
-        this.ownsStream = false;
-        this.stream = voiceStream;
-        this.selectedDeviceId = this.getVoiceDeviceId() || "";
-      } else {
+      try {
         this.ownsStream = true;
         this.stream = await this._captureMicStream();
+      } catch (captureErr) {
+        const voiceStream = this.isVoiceActive() ? this.getVoiceStream() : null;
+        if (voiceStream && voiceStream.getAudioTracks().some((tr) => tr.readyState === "live")) {
+          this.ownsStream = false;
+          this.stream = voiceStream;
+          this.selectedDeviceId = this.getVoiceDeviceId() || "";
+        } else {
+          throw captureErr;
+        }
       }
 
       await this.populateDevices();
@@ -215,28 +253,18 @@ export class MicTester {
         await ctx.resume().catch(() => {});
       }
 
+      // Analyser only for visual level meter; audio playback goes through <audio> element
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 1024;
       this.analyser.smoothingTimeConstant = 0.75;
 
-      this.gainNode = ctx.createGain();
-      this.gainNode.gain.value = 0.75;
-
       this.microphone = ctx.createMediaStreamSource(this.stream);
       this.microphone.connect(this.analyser);
-      this.microphone.connect(this.gainNode);
 
-      this.isConnectedToDest = false;
+      this.playbackAudio = this._createPlaybackAudio(this.stream);
       this.isActive = true;
 
-      if (!this.ownsStream && this.isVoiceMuted()) {
-        this.micStatus.textContent = t("micTestMutedInVoice");
-      } else if (this.playbackToggle?.checked) {
-        this._setPlayback(true);
-      } else {
-        this.micStatus.textContent = t("micTestVisualOnly");
-      }
-
+      this._setPlayback(Boolean(this.playbackToggle?.checked));
       this._visualize();
     } catch (err) {
       console.error("Microphone test error:", err);
@@ -274,7 +302,7 @@ export class MicTester {
 
       if (!this.ownsStream && this.isVoiceMuted()) {
         this.micStatus.textContent = t("micTestMutedInVoice");
-      } else if (pct > 4) {
+      } else if (pct > 4 && !this.micStatus.textContent.includes(t("micTestPlaybackTapHint"))) {
         this.micStatus.textContent = t("micTestActiveLevel", { pct });
       }
 
@@ -286,20 +314,26 @@ export class MicTester {
 
   _cleanupAudio({ keepContext = false } = {}) {
     this.isActive = false;
-    this.isConnectedToDest = false;
 
     if (this.animationId) {
       cancelAnimationFrame(this.animationId);
       this.animationId = null;
     }
 
-    if (this.gainNode) {
+    if (this.playbackAudio) {
       try {
-        this.gainNode.disconnect();
+        this.playbackAudio.pause();
+        this.playbackAudio.srcObject = null;
+        this.playbackAudio.remove();
       } catch {
         // ignore
       }
-      this.gainNode = null;
+      this.playbackAudio = null;
+    }
+
+    if (this.disabledVoiceAec) {
+      this._applySharedTrackAec(true);
+      this.disabledVoiceAec = false;
     }
 
     if (this.microphone) {
